@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-07 `b4aa982..8c85e7d`
+
+- **Added** a read hook that flags stored claims past their shelf life, and ADR 0020 on pre-registered fix claims.
+- **Added** `verify_claims.py` to transcript-pull: marks each name and number in text written from a transcript as VERIFIED or UNVERIFIED.
+- **Changed** the compiler: every compiled skill now carries a self-improvement section. secure-push gains `--accept` for a single reviewed finding.
+- **Fixed** several hooks to stay quiet and refuse to launch servers during unattended runs.
+
 ## 2026-12-07 `ffd828e..cd918e5`
 
 - **Added** `video-forensics`: samples outlier videos in a niche and mines transcript, comments and a keyframe filmstrip into an evidence-tagged teardown.
