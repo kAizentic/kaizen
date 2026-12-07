@@ -27,7 +27,7 @@ problems — they were build, governance, and measurement problems.
 | `lint-engine/` | `portfolio_lint` — deterministic structural checks over a linked markdown corpus (frontmatter schema, link resolution, orphan detection). |
 | `docs/skill-dispatch.md` | The session-start reflex the `skill-dispatch` hook injects. |
 | `hooks/` | 20 runtime enforcement hooks — pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
-| `skills/` | 9 authored skills, included as worked examples of the schema. |
+| `skills/` | 11 authored skills, included as worked examples of the schema. |
 
 ## The idea the whole thing rests on
 
