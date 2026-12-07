@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-07 `ffd828e..cd918e5`
+
+- **Added** `video-forensics`: samples outlier videos in a niche and mines transcript, comments and a keyframe filmstrip into an evidence-tagged teardown.
+- **Added** `skill-builder`: builds and audits skills from transcripts, notes or workflow descriptions.
+
 ## 2026-10-03
 
 ### Changed
