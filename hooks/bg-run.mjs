@@ -36,7 +36,8 @@
  *   --pinned       register pinned (survives session exit)
  *   --dry-run      print what would happen, change nothing
  *
- * Exit codes: 0 registered (launched or adopted), 1 bad usage, 2 launch timed out.
+ * Exit codes: 0 registered (launched or adopted), 1 bad usage, 2 launch timed out,
+ *             3 refused: launching inside an unattended routine (CLAUDE_UNATTENDED_ROUTINE set).
  */
 
 import net from 'node:net';
@@ -61,6 +62,20 @@ const DRY = has('--dry-run');
 const PINNED = has('--pinned');
 
 const REGISTRAR = path.join(os.homedir(), '.claude', 'hooks', 'bg-register.mjs');
+
+// Unattended-routine guard (added 2026-09-23). routine-lib.ps1 sets CLAUDE_UNATTENDED_ROUTINE
+// for every scheduled `claude -p` run. A background server in such a run has no browser to
+// serve and nobody to reap it: measured 2026-08-28, the CC Insights run obeyed the global
+// "auto-open HTML reports" rule, tried to serve its briefing through this script on :8917 and
+// :8918, stalled, and was killed at the task's 1-hour limit -- with a prompt line already
+// saying "do not attempt to launch a server". The prose was a request; this is the gate.
+// Adopting/registering is still allowed; only LAUNCHING is refused.
+if (process.env.CLAUDE_UNATTENDED_ROUTINE && !ADOPT) {
+  console.error('bg-run: REFUSED - this is an unattended routine run (' +
+    process.env.CLAUDE_UNATTENDED_ROUTINE + '). No browser, no server: write the file, ' +
+    'record its path, and finish. Do not retry on another port.');
+  process.exit(3);
+}
 
 if (port == null && pid == null) {
   console.error('bg-run: need --port and/or --pid');

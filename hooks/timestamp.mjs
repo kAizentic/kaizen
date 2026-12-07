@@ -2,8 +2,9 @@
 // timestamp.mjs — two modes, one clock (ASCII-only output per environment rules).
 //   statusline (default): reads statusline JSON on stdin, prints "Fri Aug 21 12:53 PM | Fable 5 | <VAULT_ROOT> | main"
 //   inject:               prints a context line for the UserPromptSubmit hook so the model knows the real time
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
+import { homedir } from 'node:os';
 
 const now = new Date();
 const day = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][now.getDay()];
@@ -24,6 +25,15 @@ if (process.argv[2] === 'inject') {
 let input = {};
 try {
   input = JSON.parse(readFileSync(0, 'utf8'));
+} catch {}
+// Snapshot the raw statusline JSON per session so the Vault Pulse HUD can read live
+// session usage (context window, cost, rate limits). Never throws.
+try {
+  if (input?.session_id) {
+    const dir = join(homedir(), '.claude', 'state', 'statusline');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `${input.session_id}.json`), JSON.stringify({ t: Date.now(), ...input }));
+  }
 } catch {}
 const parts = [`${day} ${mon} ${now.getDate()} ${clock}`];
 const model = input?.model?.display_name;

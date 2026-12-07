@@ -54,8 +54,19 @@
 //   node credential-scan.mjs                 # gate over tracked files
 //   node credential-scan.mjs --staged        # gate over staged files only
 //   node credential-scan.mjs --report        # list findings, always exit 0
-//   node credential-scan.mjs --update-baseline
+//   node credential-scan.mjs --accept "<signature>"   # add ONE read finding (works on untracked files)
+//   node credential-scan.mjs --update-baseline         # REPLACE with every TRACKED finding (see below)
 //   node credential-scan.mjs --repo <path> --tier public --history
+//
+// ACCEPTING A FALSE POSITIVE (added 2026-11-09)
+//   --accept is the normal path: it adds one signature, printed by the block message, and
+//   refuses unless that finding is firing right now. It reads the file named in the signature
+//   directly, so it reaches a file the sweep could not commit.
+//   --update-baseline REPLACES the baseline from the listed files, which is what lets a fixed
+//   finding tighten the ratchet. Its list is `git ls-files`, so it cannot see an untracked file;
+//   it never cleared a block on a new capture (28 sweep runs, 2026-10-29 to 11-09, all told to
+//   run it). Under --staged the list is only the staged set, which measured 33 entries down to
+//   1, so that combination refuses.
 //   node credential-scan.mjs --tier public --denylist <file>
 // =============================================================================
 
@@ -74,9 +85,11 @@ const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
 const MODE_REPORT = has('--report');
 const MODE_UPDATE = has('--update-baseline');
+const MODE_ACCEPT = has('--accept');
 const STAGED_ONLY = has('--staged');
 const HISTORY = has('--history');
 const argVal = (f) => { const i = argv.indexOf(f); return i !== -1 ? argv[i + 1] : null; };
+const ACCEPT_SIG = argVal('--accept');
 const TIER = argVal('--tier') || 'private';
 const PUBLIC = TIER === 'public';
 // --vault is the original name; --repo reads better now that the target is often not the vault.
@@ -120,6 +133,16 @@ for (const p of cfg.patterns) {
 if (!['private', 'public'].includes(TIER)) cannotRun(`unknown --tier "${TIER}" (expected private|public)`);
 if (PUBLIC && MODE_UPDATE) {
   cannotRun('the public tier has no baseline to update - a public match is fixed in the text, never accepted');
+}
+if (MODE_UPDATE && STAGED_ONLY) {
+  cannotRun('--update-baseline replaces the baseline, so under --staged it would drop every accepted entry outside the staged set. Use --accept "<signature>" for one finding');
+}
+if (MODE_ACCEPT) {
+  if (PUBLIC) cannotRun('the public tier has no baseline to accept into - a public match is fixed in the text');
+  if (MODE_UPDATE) cannotRun('--accept and --update-baseline do different things - pass one');
+  if (!ACCEPT_SIG || ACCEPT_SIG.split('::').length !== 3) {
+    cannotRun('--accept needs a signature of the form <path>::<pattern>::<hash>, as printed by the block message');
+  }
 }
 
 // ---- public tier: structural patterns + private deny-list ------------------
@@ -195,10 +218,14 @@ if (!PUBLIC && fs.existsSync(BASELINE_FILE)) {
 // ---- file list --------------------------------------------------------------
 let files;
 try {
-  const out = STAGED_ONLY
-    ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR'])
-    : git(['ls-files']);
-  files = out.split('\n').map((s) => s.trim()).filter(Boolean);
+  if (MODE_ACCEPT) {
+    files = [ACCEPT_SIG.split('::')[0]];   // read directly: the file may be untracked
+  } else {
+    const out = STAGED_ONLY
+      ? git(['diff', '--cached', '--name-only', '--diff-filter=ACMR'])
+      : git(['ls-files']);
+    files = out.split('\n').map((s) => s.trim()).filter(Boolean);
+  }
 } catch (e) {
   cannotRun(`git file listing failed: ${e.message}`);
 }
@@ -323,18 +350,62 @@ const netNew = uniq.filter((f) => f.severity === 'hard' && !baseline.has(f.sig))
 const baselined = uniq.filter((f) => baseline.has(f.sig));
 const soft = uniq.filter((f) => f.severity !== 'hard' && !baseline.has(f.sig));
 
-// ---- update-baseline --------------------------------------------------------
-if (MODE_UPDATE) {
-  const accepted = uniq.filter((f) => f.severity === 'hard').map((f) => f.sig).sort();
+// ---- update-baseline / accept -----------------------------------------------
+function writeBaseline(accepted) {
   fs.writeFileSync(BASELINE_FILE, JSON.stringify({
-    _note: 'Ratchet baseline for credential-scan.mjs. Each entry is <path>::<pattern>::<sha256(match)[0..12]> — a hash, never the matched text. Accepting an entry here is a STATEMENT THAT A HUMAN LOOKED AT IT and it is not a live credential. Never run --update-baseline to clear a red gate you have not read.',
+    _note: 'Ratchet baseline for credential-scan.mjs. Each entry is <path>::<pattern>::<sha256(match)[0..12]> — a hash, never the matched text. Accepting an entry here is a STATEMENT THAT A HUMAN LOOKED AT IT and it is not a live credential. Never run --update-baseline or --accept to clear a red gate you have not read.',
     generated: new Date().toISOString(),
     accepted,
   }, null, 2) + '\n');
+}
+
+if (MODE_ACCEPT) {
+  if (!uniq.some((f) => f.sig === ACCEPT_SIG)) {
+    cannotRun(`no current finding has signature "${ACCEPT_SIG}" - refusing to accept something that is not firing. Copy it from the block message`);
+  }
+  const already = baseline.has(ACCEPT_SIG);
+  writeBaseline([...new Set([...baseline, ACCEPT_SIG])].sort());
+  console.log(`credential-scan: ${already ? 'already accepted' : 'accepted 1 signature'} - baseline now holds ${baseline.size + (already ? 0 : 1)}`);
+  console.log('credential-scan: REMINDER - an accepted entry asserts a human read it and it is benign.');
+  process.exit(0);
+}
+
+if (MODE_UPDATE) {
+  const accepted = uniq.filter((f) => f.severity === 'hard').map((f) => f.sig).sort();
+  writeBaseline(accepted);
   console.log(`credential-scan: baseline updated — ${accepted.length} accepted signature(s)`);
   console.log('credential-scan: REMINDER — each accepted entry asserts a human read it and it is benign.');
   process.exit(0);
 }
+
+// ---- provenance (display only) ----------------------------------------------
+// "Shape says maybe, provenance says whether" (*detector rules in the *
+// scanned-corpus-flag-themselves, 2026-09-22): a vault clip carries `source_url`
+// in frontmatter, and a hit inside a scrape of a vendor's public docs is almost
+// always that vendor's placeholder. Printing it makes the human read before
+// --update-baseline take seconds. It NEVER changes a verdict: auto-clearing on
+// provenance would be an exclusion, i.e. a permanent blind spot, and a baseline
+// entry must still mean a human looked.
+const provCache = new Map();
+function provenanceOf(norm) {
+  if (provCache.has(norm)) return provCache.get(norm);
+  let prov = null;
+  try {
+    const head = fs.readFileSync(path.join(REPO, norm), 'utf8').slice(0, 4096);
+    const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(head);
+    const url = fm && /^source_url:\s*["']?([^\s"']+)/m.exec(fm[1]);
+    if (url) prov = url[1];
+  } catch { /* history-only or unreadable: no provenance */ }
+  provCache.set(norm, prov);
+  return prov;
+}
+const provenanceLine = (f) => {
+  if (f.where === 'history') return '      provenance: history only - read the old blob';
+  const url = provenanceOf(f.path);
+  return url
+    ? `      provenance: source_url ${url} - if that is public vendor docs this is likely its placeholder; read it, then baseline`
+    : '      provenance: none - treat as a real credential until read';
+};
 
 // ---- report -----------------------------------------------------------------
 const scope = `${STAGED_ONLY ? 'staged' : 'tracked'}${HISTORY ? ' + history' : ''}, tier ${TIER}`;
@@ -343,7 +414,11 @@ if (MODE_REPORT || netNew.length) {
   if (PUBLIC) console.log(`credential-scan: public tier - no baseline applied; deny-list ${denylistFile}`);
   if (netNew.length) {
     console.log(`\n  NET-NEW (${netNew.length}) — these block:`);
-    for (const f of netNew) console.log(`    ${f.path}  [${f.pattern}]  ${f.shown}${f.where === 'history' ? '  (history only - not in the current tree)' : ''}`);
+    for (const f of netNew) {
+      console.log(`    ${f.path}  [${f.pattern}]  ${f.shown}${f.where === 'history' ? '  (history only - not in the current tree)' : ''}`);
+      console.log(provenanceLine(f));
+      if (!PUBLIC) console.log(`      signature: ${f.sig}`);
+    }
   }
   if (MODE_REPORT && baselined.length) {
     console.log(`\n  baselined (${baselined.length}) — previously reviewed, not blocking:`);
@@ -363,7 +438,7 @@ if (netNew.length) {
     console.error('Public tier: fix the text (or add a narrow allowPaths entry to the deny-list for an intentional one, e.g. LICENSE).');
     console.error('A history-only hit cannot be fixed by a commit - it needs history rewrite in a FRESH CLONE, plus rotation if it is a credential.');
   } else {
-    console.error('If these are false positives, read each one, then: node credential-scan.mjs --update-baseline');
+    console.error('If one is a false positive, read it, then: node credential-scan.mjs --accept "<its signature>"');
   }
   process.exit(1);
 }

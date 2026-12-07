@@ -53,12 +53,15 @@ const cases = [
   ["htm write  -> narrow-width", () => write("C:/out/a.htm"), (r) => /narrow-width/.test(r.ctx)],
   ["ps1 write  -> ascii/BOM", () => write("C:/s/run.ps1"), (r) => /ascii-output-and-bom/.test(r.ctx)],
   ["mjs write  -> ascii/BOM", () => write("C:/s/x.mjs"), (r) => /ascii-output-and-bom/.test(r.ctx)],
-  ["css write  -> reveal", () => write("C:/s/a.css"), (r) => /reveal-means-wipe/.test(r.ctx)],
-  ["tsx write  -> reveal", () => write("C:/app/Hero.tsx"), (r) => /reveal-means-wipe/.test(r.ctx)],
-  ["prompt 'reveal' -> reveal", () => prompt("make the section reveal on scroll"),
-    (r) => /reveal-means-wipe/.test(r.ctx)],
-  ["prompt 'revealing' -> reveal", () => prompt("I want it revealing gradually"),
-    (r) => /reveal-means-wipe/.test(r.ctx)],
+  // reveal-means-wipe RETIRED 2026-10-13: the operator scoped it back to two specific reveal
+  // components ("sometimes it is a luminance ramp"). These were its four firing cases; they now
+  // assert the rule stays gone, so a re-added entry fails the suite instead of creeping back.
+  ["css write  -> reveal rule retired, absent", () => write("C:/s/a.css"), (r) => !/reveal-means-wipe/.test(r.ctx)],
+  ["tsx write  -> reveal rule retired, absent", () => write("C:/app/Hero.tsx"), (r) => !/reveal-means-wipe/.test(r.ctx)],
+  ["prompt 'reveal' -> rule retired, absent", () => prompt("make the section reveal on scroll"),
+    (r) => !/reveal-means-wipe/.test(r.ctx)],
+  ["prompt 'revealing' -> rule retired, absent", () => prompt("I want it revealing gradually"),
+    (r) => !/reveal-means-wipe/.test(r.ctx)],
   ["forward+back slashes both match", () => write("C:\\out\\deep\\page.html"),
     (r) => /narrow-width/.test(r.ctx)],
 

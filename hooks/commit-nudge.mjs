@@ -56,6 +56,12 @@ function git(cwd, args) {
 try {
   const payload = JSON.parse(readStdin() || '{}');
   if (payload.stop_hook_active) process.exit(0);
+  // Unattended routines (CLAUDE_UNATTENDED_ROUTINE, set by routine-lib.ps1 and the four
+  // direct-launch runners) have nobody to offer to. Worse, `claude -p` prints only the FINAL
+  // message, and the block below forces one more turn -- so the nudge's reply replaced every
+  // routine's own summary in its run log (measured 2026-09-23: intel-scan, blogwatch,
+  // project-digest and a fixture run all logged "want me to commit?" instead of their result).
+  if (process.env.CLAUDE_UNATTENDED_ROUTINE) process.exit(0);
   const sessionId = payload?.session_id;
   const cwd = payload?.cwd || process.cwd();
   if (!sessionId) process.exit(0);
@@ -121,15 +127,16 @@ try {
     parts.push(`The branch is ${ahead} commit(s) ahead of ${upstream}${age}. The only other off-machine copy is the cloud-sync folder, which has silently reverted files before.`);
   }
 
+  // FACTS ONLY. Whatever this hook emits is shown to the operator, on every channel tried:
+  // decision:'block' + reason was echoed verbatim (reported 2026-09-23), and the switch to
+  // additionalContext -- made on the premise that it stays hidden -- was ALSO shown to him
+  // (reported 2026-09-26; that premise was never tested). So the instructions for how to offer
+  // live in global CLAUDE.md ("commit-nudge" bullet) and this hook states only what it found.
   console.log(JSON.stringify({
-    decision: 'block',
-    reason:
-      `[commit-nudge — fires at most once per session]\n\n${parts.join('\n\n')}\n\n` +
-      `OFFER the operator, in plain text, to commit and/or push — do not run git yourself and do not ` +
-      `treat silence as consent. Keep it to one or two lines; if the work is clearly mid-flight, ` +
-      `say you're skipping the offer and why, in one line. For a push, route through secure-push ` +
-      `(the credential scan is the mechanical half; the disclosure-wording judgment is his). ` +
-      `Never use the AskUserQuestion card for this.`,
+    hookSpecificOutput: {
+      hookEventName: 'Stop',
+      additionalContext: `[commit-nudge] ${parts.join('\n\n')}`,
+    },
   }));
   process.exit(0);
 } catch { process.exit(0); }

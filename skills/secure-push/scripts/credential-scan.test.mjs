@@ -267,5 +267,90 @@ for (const [label, text] of [
   fs.rmSync(dir, { recursive: true, force: true });
 }
 
+// --- 13. provenance is DISPLAY ONLY: printed, never clears the block -----------
+// The negative class that matters here is the verdict: a hit inside a vendor-docs
+// scrape must still exit 1. Provenance that auto-cleared would be an exclusion.
+{
+  const { dir, g } = mkRepo();
+  fs.writeFileSync(path.join(dir, 'clip.md'),
+    `---\ntype: raw-extract\nsource_url: https://docs.example.com/auth\n---\nexample\n${FAKE_PAT}\n`);
+  fs.writeFileSync(path.join(dir, 'script.js'), `const k = '${FAKE_AWS}';\n`);
+  g('add', '-A'); g('commit', '-qm', 'x');
+  const r = runScan(dir);
+  ok('a hit with vendor-docs provenance still blocks', r.code === 1, `exit ${r.code}`);
+  ok('prints the clip source_url', r.out.includes('source_url https://docs.example.com/auth'));
+  ok('a hit with no frontmatter is marked no-provenance', /script\.js[^\n]*\n\s+provenance: none/.test(r.out));
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// --- 14. --accept: adds one read finding, including from an untracked file --------
+// The live failure, 2026-10-29 to 11-09: a hit in a never-committed capture blocked 28 sweep
+// commits, and the command the block message named could not see that file.
+{
+  const { dir, g } = mkRepo();
+  fs.writeFileSync(path.join(dir, 'tracked.md'), 'benign\n');
+  g('add', '-A'); g('commit', '-qm', 'x');
+  fs.writeFileSync(path.join(dir, 'clip.md'), `${FAKE_PAT}\n`);   // untracked
+  fs.writeFileSync(path.join(dir, 'other.md'), `${FAKE_AWS}\n`);  // untracked, must stay blocking
+  const hash = (s) => crypto.createHash('sha256').update(s).digest('hex').slice(0, 12);
+  const sig = `clip.md::github-pat-classic::${hash(FAKE_PAT)}`;
+  const baselinePath = path.join(HERE, 'credential-baseline.json');
+  const saved = fs.existsSync(baselinePath) ? fs.readFileSync(baselinePath, 'utf8') : null;
+  const accepted = () => JSON.parse(fs.readFileSync(baselinePath, 'utf8')).accepted;
+  try {
+    fs.writeFileSync(baselinePath, JSON.stringify({ accepted: ['keep.md::x::aaaaaaaaaaaa'] }, null, 2));
+    g('add', 'clip.md');
+    const blocked = runScan(dir, ['--staged']);
+    ok('the block message prints the signature', blocked.code === 1 && blocked.out.includes(sig), blocked.out);
+    ok('the block message names --accept, not --update-baseline',
+      blocked.out.includes('--accept') && !blocked.out.includes('--update-baseline'));
+    ok('the signature does not leak the secret', !blocked.out.includes(FAKE_PAT));
+    g('reset', '-q');                                              // back to untracked, as the sweep leaves it
+
+    ok('--accept takes a finding in an untracked file', runScan(dir, ['--accept', sig]).code === 0);
+    ok('--accept keeps the existing entries', accepted().includes('keep.md::x::aaaaaaaaaaaa') && accepted().includes(sig));
+    ok('--accept is idempotent', runScan(dir, ['--accept', sig]).code === 0 && accepted().length === 2);
+
+    g('add', '-A');
+    const after = runScan(dir, ['--staged']);
+    ok('the accepted hit stops blocking, the other still blocks', after.code === 1 && after.out.includes('other.md') && !/\bclip\.md\s+\[/.test(after.out), after.out);
+
+    // NEGATIVE CLASS: --accept must not be a way to write an arbitrary exemption.
+    const before = fs.readFileSync(baselinePath, 'utf8');
+    ok('refuses a signature that is not firing', runScan(dir, ['--accept', `clip.md::github-pat-classic::${'0'.repeat(12)}`]).code === 2);
+    ok('refuses a missing file', runScan(dir, ['--accept', 'nope.md::github-pat-classic::abc']).code === 2);
+    ok('refuses a malformed signature', runScan(dir, ['--accept', 'clip.md']).code === 2);
+    ok('refuses --accept with no value', runScan(dir, ['--accept']).code === 2);
+    ok('the public tier refuses --accept', pub(dir, ['--accept', sig]).code === 2);
+    ok('refused calls leave the baseline unchanged', fs.readFileSync(baselinePath, 'utf8') === before);
+  } finally {
+    if (saved !== null) fs.writeFileSync(baselinePath, saved);
+    else fs.rmSync(baselinePath, { force: true });
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// --- 15. --staged --update-baseline refuses; bare --update-baseline still replaces ------
+{
+  const { dir, g } = mkRepo();
+  fs.writeFileSync(path.join(dir, 'a.md'), `${FAKE_PAT}\n`);
+  g('add', '-A'); g('commit', '-qm', 'x');
+  const baselinePath = path.join(HERE, 'credential-baseline.json');
+  const saved = fs.existsSync(baselinePath) ? fs.readFileSync(baselinePath, 'utf8') : null;
+  try {
+    const seed = JSON.stringify({ accepted: ['keep.md::x::aaaaaaaaaaaa'] }, null, 2);
+    fs.writeFileSync(baselinePath, seed);
+    ok('--staged --update-baseline exits 2', runScan(dir, ['--staged', '--update-baseline']).code === 2);
+    ok('...and leaves the baseline unchanged', fs.readFileSync(baselinePath, 'utf8') === seed);
+    ok('bare --update-baseline still works', runScan(dir, ['--update-baseline']).code === 0);
+    const after = JSON.parse(fs.readFileSync(baselinePath, 'utf8')).accepted;
+    ok('...and still replaces, so a fixed finding tightens the ratchet', after.length === 1 && after[0].startsWith('a.md::'));
+  } finally {
+    if (saved !== null) fs.writeFileSync(baselinePath, saved);
+    else fs.rmSync(baselinePath, { force: true });
+  }
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

@@ -62,7 +62,8 @@ if (has('--list')) {
 // makes it impossible to tell a live server from a months-dead one.
 //
 // Liveness is judged by probing, not by age: a port that still accepts a connection
-// is kept even if the row is old, and a pinned row is never dropped.
+// is kept even if the row is old. A pin dies with its port: a pinned row whose port
+// is no longer listening is dropped too (pid fallback applies only to port-less rows).
 if (has('--prune')) {
   const dry = has('--dry-run');
   const entries = readAll();
@@ -81,10 +82,9 @@ if (has('--prune')) {
   const keep = [];
   const drop = [];
   for (const e of entries) {
-    if (e.pinned) { keep.push(e); continue; }
     let alive = false;
     if (e.port != null) alive = await portAlive(e.port);
-    if (!alive && e.pid != null) alive = pidAlive(e.pid);
+    if (!alive && e.pid != null && !(e.pinned && e.port != null)) alive = pidAlive(e.pid);
     (alive ? keep : drop).push(e);
   }
 

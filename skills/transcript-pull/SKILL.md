@@ -4,7 +4,7 @@ name: Transcript Pull
 provenance: authored
 slug: transcript-pull
 description: Pull a clean, readable transcript from a YouTube (or other yt-dlp-supported) video or audio URL and hand it to wisdom/capture/the inbox. Use when the user shares a video/podcast URL and wants its transcript, says "transcribe this", "what does this video say", "get the captions/transcript", "summarize this talk", or wants a talk/interview turned into notes or a skill. Caption-based and key-free by default; falls back to Whisper only for caption-less audio.
-version: 1.0.0
+version: 1.1.0
 category: Research
 status: active
 hitl_gate: none
@@ -15,6 +15,7 @@ inputs:
 outputs:
   - a clean prose transcript (timestamps/tags/rolling-window duplication stripped)
   - optionally a distilled note handed to capture for the Second Brain inbox
+  - a VERIFIED/UNVERIFIED check of every name and number in text written from the transcript
 tools: [Bash, Write, cli:yt-dlp, cli:whisper]
 triggers:
   - transcribe this
@@ -32,7 +33,7 @@ aliases:
   - youtube transcript
   - video to text
 owner: the operator
-last_updated: 2026-06-28
+last_updated: 2026-10-03
 ---
 
 # Transcript Pull
@@ -58,6 +59,8 @@ neither of which can fetch a transcript on their own.
 - **Does NOT search the web.** For "research X" / find-similar / literature scans,
   use `web-research` (Exa). This skill only transcribes a URL you already have.
 - **Does NOT distill.** It produces clean text; `wisdom`/`capture` interpret it.
+  It does check, afterwards, that names and numbers in what they wrote came from
+  the transcript (step 6).
 
 ## Workflow
 
@@ -84,6 +87,20 @@ neither of which can fetch a transcript on their own.
 5. **Hand off.** Pass the cleaned text to the skill the user actually wanted:
    `wisdom` for SME extraction or `capture` to drop a note in `inbox/`.
    Always record provenance: source URL + pull date.
+6. **Verify what you wrote from it.** Whenever you answer a question about the
+   video, or write a summary or note from it, check the names and numbers in your
+   text against the transcript before it goes anywhere:
+   ```bash
+   python scripts/verify_claims.py "<scratch>/<id>.txt" "<answer file or ->"
+   ```
+   It lists every proper noun and figure as `VERIFIED` (the speaker said it) or
+   `UNVERIFIED`, prints a transcript-cleanliness score (0-1), and exits 1 if
+   anything is unverified. For each `UNVERIFIED` item, cut it, source it from
+   somewhere else and say where, or mark it as not from the video. Show the list
+   when answering questions about a video. Below ~0.55 cleanliness, hedge exact
+   wording. Limits: it checks presence, not attribution (a VERIFIED name can still
+   be credited to the wrong speaker), and it misses numbers written as words.
+   Ported from Eavesdropper (2026-10-03).
 
 ## Notes
 

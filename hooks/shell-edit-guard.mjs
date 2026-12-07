@@ -26,9 +26,24 @@
 //   echo x >> run.log         log append
 //   py patch.py               a real script doing the edit — the intended escape hatch
 //
+// CEILING — the PowerShell tool is NOT covered, by decision (the operator, 2026-10-05). This hook is
+// wired to the `Bash` matcher only and its parser knows POSIX write syntax only, so a PowerShell
+// `Set-Content` / `Add-Content` / `Out-File` / `[IO.File]::Write*` / `Copy-Item` onto a source path
+// passes (measured live 2026-10-05: the PowerShell write landed, the identical Bash `>` was denied).
+// That also leaves open the shell fallback immutable-sources-guard hands to this hook. Left open
+// deliberately: a transcript backtest (1,951 transcripts, 07-14..10-05) found 33 PowerShell writes
+// from UNATTENDED routines on 15 nights that a naive PowerShell rule would deny — ai-pulse writing
+// inbox clips, the sweep's `Copy-Item` preservation into sources/, `Add-Content` onto
+// knowledge/log.md. Those routines use PowerShell partly BECAUSE Bash `>> log.md` is denied here, and
+// a deny in an unattended run has no human to route around it. Revisit only as a narrow rule
+// (overwrite of an EXISTING source file; appends and new-file copies allowed), gated on a re-run
+// backtest with zero headless denies. Ledger: OPP-hook-routearound-audit.
+//
 // Correctable policy, not a security boundary: denies with an actionable reason rather than
 // hard-halting. Biased to FALSE NEGATIVES — a blocking hook that cries wolf is worse than one
 // that occasionally misses. Must never throw; always exit 0.
+
+import fs from "node:fs";
 
 const chunks = [];
 process.stdin.on("data", (c) => chunks.push(c));
@@ -41,7 +56,10 @@ const SOURCE_EXT = /\.(mjs|cjs|js|jsx|ts|tsx|py|ps1|psm1|md|mdx|json|jsonl|css|s
 
 // Paths where shell-authoring is the right tool: scratch space, temp, caches, build output,
 // and anything explicitly a log. A false positive here would be pure friction.
-const EXEMPT_PATH = /(^|[\/\\])(tmp|temp|scratch|scratchpad|\.cache|\.git|node_modules|dist|build|out|coverage|__pycache__|\.venv|venv)([\/\\]|$)|\.log$|\.tmp$|^\/dev\/null$|\.bak$/i;
+// The guard sees the command text before the shell expands it, so a temp dir named by variable
+// (`"$TEMP/x.json"`, `${TMPDIR}/x`, `%TEMP%\x`) never matched the literal `temp` segment -
+// measured as a false-positive deny 2026-09-25.
+const EXEMPT_PATH = /(^|[\/\\])(tmp|temp|scratch|scratchpad|\.cache|\.git|node_modules|dist|build|out|coverage|__pycache__|\.venv|venv)([\/\\]|$)|^\$\{?(TEMP|TMP|TMPDIR)\}?[\/\\]|^%(TEMP|TMP)%[\/\\]|\.log$|\.tmp$|^\/dev\/null$|\.bak$/i;
 
 // A bare relative filename (`> notes.md`) carries no directory for EXEMPT_PATH to match, so it
 // would be denied even inside a scratch dir — measured as a false positive within seconds of
@@ -77,6 +95,32 @@ function stripHeredocBodies(cmd) {
   );
 }
 
+// Every deny is logged (ADR 0020). Before 2026-09-25 the guard wrote nothing, so a false
+// positive could only be noticed by the model mid-session; a fix to it had no artifact to be
+// checked against. The log is this instrument's OWN artifact (open-findings derives from it;
+// there is deliberately no shared findings file). Tests point SHELL_EDIT_GUARD_LOG elsewhere so
+// the fixture suite never writes to the vault.
+const DENY_LOG = process.env.SHELL_EDIT_GUARD_LOG ||
+  "<VAULT_ROOT>/agent-os/telemetry/shell-edit-guard-denials.jsonl";
+const CTX = { cmd: "", cwd: "", session: "" };
+
+function logDenial(rule, target) {
+  try {
+    const row = {
+      ts: new Date().toISOString(),
+      session: CTX.session,
+      rule,
+      target: target == null ? null : String(target).replace(/^['"]|['"]$/g, ""),
+      cwd: CTX.cwd,
+      command: CTX.cmd.slice(0, 300),
+    };
+    const line = JSON.stringify(row).replace(/[\u007f-\uffff]/g, (c) => "\\u" + c.charCodeAt(0).toString(16).padStart(4, "0"));
+    fs.appendFileSync(DENY_LOG, line + "\n");
+  } catch {
+    /* logging must never turn a deny into a crash */
+  }
+}
+
 function emit(input) {
   try {
     if (!input) return done();
@@ -87,6 +131,7 @@ function emit(input) {
       const data = JSON.parse(input);
       cmd = safeStr(data && data.tool_input && data.tool_input.command);
       cwd = safeStr(data && data.cwd);
+      CTX.session = safeStr(data && data.session_id);
     } catch {
       return done(); // not JSON — say nothing rather than guess
     }
@@ -99,6 +144,9 @@ function emit(input) {
     const leadCd = /^\s*cd\s+(?:\/d\s+)?(['"]?)([^'"&;|]+)\1\s*&&/.exec(cmd);
     if (leadCd && leadCd[2]) cwd = leadCd[2].trim();
 
+    CTX.cwd = cwd;
+    CTX.cmd = cmd;
+
     // Judge the command, not the payload it carries.
     cmd = stripHeredocBodies(cmd);
 
@@ -109,7 +157,7 @@ function emit(input) {
       /\bsed\b[^|;&\n]*?\s(-i\b|--in-place\b|-[a-zA-Z]*i[a-zA-Z]*\s*(['"]?\.\w+['"]?)?\s+[^\s-])/.test(cmd) ||
       /\bperl\b[^|;&\n]*\s-[a-zA-Z]*i[a-zA-Z]*\b/.test(cmd);
     if (inPlace) {
-      return deny(
+      return deny("in-place", null,
         "In-place shell edit (`sed -i` / `perl -i`) detected. This is the #1 friction class in " +
           "insights snapshot #5 — backslashes get mangled and multi-line inserts land in the wrong " +
           "place (an import inserted inside a docstring, a malformed ledger row).",
@@ -123,7 +171,7 @@ function emit(input) {
     let m;
     while ((m = redir.exec(cmd)) !== null) {
       if (isProtectedPath(m[1], cwd)) {
-        return deny(
+        return deny("redirect", m[1],
           "Shell redirection writing to a source file (`" + m[1].slice(0, 80) + "`). Authoring or " +
             "rewriting a source file from the shell is what mangles backslashes, backticks inside " +
             "template literals, and multi-line inserts — and it silently truncates on failure.",
@@ -134,7 +182,7 @@ function emit(input) {
     // ---- (3) tee onto a source path ----------------------------------------------------
     const tee = /\btee\b\s+(?:-a\s+)?(['"]?[^\s;|&><'"]+['"]?)/.exec(cmd);
     if (tee && isProtectedPath(tee[1], cwd)) {
-      return deny(
+      return deny("tee", tee[1],
         "`tee` writing to a source file (`" + tee[1].slice(0, 80) + "`). Same failure class as " +
           "shell redirection onto source.",
       );
@@ -147,7 +195,8 @@ function emit(input) {
   process.exit(0);
 }
 
-function deny(reason) {
+function deny(rule, target, reason) {
+  logDenial(rule, target);
   return done({
     hookSpecificOutput: {
       hookEventName: "PreToolUse",

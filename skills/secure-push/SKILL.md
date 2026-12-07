@@ -4,7 +4,7 @@ name: secure-push
 provenance: authored
 slug: secure-push
 description: Scan-gated commit and push, strictness matched to who can read the remote. Private remote - credentials block, personal content is fine. Public remote - no baseline, PII, a private deny-list (name, clients, local paths) and vault pointers block, history is scanned, wording checked for disclosure. Use when the user says "secure push", "safe push", "commit and push", "push this repo", or is about to push any repo. Never creates repos, flips visibility, or picks what goes public - publishing is separate.
-version: 2.1.0
+version: 2.1.1
 category: Automation
 status: active
 hitl_gate: grill
@@ -95,7 +95,10 @@ read the remote:
 3. **Gate.** Findings: STOP. Report each as the scanner prints it, and recommend the fix:
    - credential → env var + `.env.example` (placeholder keys only) + `.gitignore`, and
      `git rm --cached` any tracked secret file;
-   - private-tier false positive → read it, then `--update-baseline` (that asserts a human read it);
+   - private-tier false positive → read it, then `--accept "<signature>"`, printed under the hit
+     (that asserts a human read it). It adds one entry and reaches untracked files. `--update-baseline`
+     replaces the whole baseline from tracked files, so use it only to tighten after fixing findings;
+     under `--staged` it refuses;
    - public-tier name, pointer or path → rewrite the text (keep the engineering explanation, drop
      the pointer), or add a narrow `allowPaths` entry to the deny-list if it is intentional;
    - **history-only hit** → a new commit cannot fix it. It needs a history rewrite **in a fresh

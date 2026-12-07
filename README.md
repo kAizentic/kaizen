@@ -20,13 +20,13 @@ problems — they were build, governance, and measurement problems.
 
 | Path | What it is |
 |---|---|
-| `docs/adr/` | 17 architecture decision records — the reasoning, including what was tried and refuted. |
+| `docs/adr/` | 18 architecture decision records — the reasoning, including what was tried and refuted. |
 | `docs/skill-schema.md` | The frontmatter contract every skill is validated against. |
 | `docs/routines.md` | How scheduled, unattended agent routines are defined and governed. |
 | `compiler/` | Compiles the skill source tree to a runtime; a publish-integrity checker; a resource/MCP topology map builder. |
 | `lint-engine/` | `portfolio_lint` — deterministic structural checks over a linked markdown corpus (frontmatter schema, link resolution, orphan detection). |
 | `docs/skill-dispatch.md` | The session-start reflex the `skill-dispatch` hook injects. |
-| `hooks/` | 20 runtime enforcement hooks — pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
+| `hooks/` | 21 runtime enforcement hooks — pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
 | `skills/` | 11 authored skills, included as worked examples of the schema. |
 
 ## The idea the whole thing rests on

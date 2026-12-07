@@ -37,6 +37,16 @@ the standing 10:00–24:00 PC-on scheduling rule already forfeits that.
 > wake the machine. **If the PC sleeps before a slot, that run does not happen on time.** This is the live
 > gap; see "Sleep exposure" below.
 
+> 🕐 **Register triggers in plain local time, never with a UTC offset (2026-11-05).** Every task registered
+> during daylight time was stored as e.g. `09:00:00-06:00`, which Windows treats as a fixed UTC instant, so at
+> the 2026-11-01 DST change all 23 offset-carrying `Second Brain - *` tasks started an hour early (measured in
+> the run logs: project-digest 10:20 -> 9:20, blogwatch 20:15 -> 19:15). Fixed 2026-11-05 by rewriting each
+> StartBoundary to its summer wall-clock time with no offset (backups:
+> `library/scripts/_task-backups/*.2026-11-05-pre-dst-fix.xml`). `New-ScheduledTaskTrigger -At` still writes
+> an offset, so after registering: export the XML and strip it (`Set-ScheduledTask -Trigger` with an
+> offset-free StartBoundary; monthly triggers reject that, use `schtasks /Change /ST HH:mm`). Check with:
+> no `<StartBoundary>` in any `Second Brain - *` task export should end in `+hh:mm`/`-hh:mm`.
+
 **Superseded — do not reinstate:** the old "move LLM routines to an early-morning fresh-quota window
 (~5:40–6:40am)" principle. It rested on a **falsified diagnosis** — the 8pm sweep deaths were
 *permission-gating*, not quota exhaustion (corrected 2026-07-03; the runs were waiting on ungranted tool

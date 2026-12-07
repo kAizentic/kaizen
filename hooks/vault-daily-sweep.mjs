@@ -38,7 +38,10 @@ async function runWorker() {
     await new Promise((resolve) => {
       const out = fs.openSync(LOG, 'a');
       const child = spawn('claude', ['-p', skill, '--permission-mode', PERM],
-        { cwd: VAULT, stdio: ['ignore', out, out], shell: true });
+        // CLAUDE_UNATTENDED_ROUTINE marks the worker as unattended (launcher audit 2026-09-23):
+        // unattended-skill-write-guard.mjs denies skill writes, and the Stop-hook nudges stay quiet.
+        { cwd: VAULT, stdio: ['ignore', out, out], shell: true,
+          env: { ...process.env, CLAUDE_UNATTENDED_ROUTINE: 'vault-daily-sweep:' + skill } });
       const t = setTimeout(() => { try { child.kill('SIGKILL'); log(`TIMEOUT ${skill}`); } catch {} }, PER_SKILL_TIMEOUT_MS);
       child.on('exit', (code) => { clearTimeout(t); log(`done ${skill} (exit ${code})`); resolve(); });
       child.on('error', (e) => { clearTimeout(t); log(`ERROR ${skill}: ${e.message}`); resolve(); });

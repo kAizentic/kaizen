@@ -22,6 +22,12 @@ function readStdin() {
 try {
   const payload = JSON.parse(readStdin() || '{}');
   if (payload.stop_hook_active) process.exit(0);          // we caused this turn — stay quiet
+  // Unattended routine (CLAUDE_UNATTENDED_ROUTINE, set by routine-lib.ps1 + the direct-launch
+  // runners): there is nobody to offer "save this run as an example" to, and the forced turn
+  // replaces the run's final output in its log. Same exemption commit-nudge.mjs carries.
+  // narrow-width-gate.mjs deliberately does NOT get one (the operator, 2026-09-23): it catches
+  // routine-written reports edited after their 400px check, which is worth a replaced summary.
+  if (process.env.CLAUDE_UNATTENDED_ROUTINE) process.exit(0);
   const sessionId = payload?.session_id;
   if (!sessionId) process.exit(0);
 
