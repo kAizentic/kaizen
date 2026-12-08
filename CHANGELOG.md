@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 `3ad26fb..776fd4d`
+
+- Changed: the README now opens with the whole system: research and intelligence skills, skills that turn sources into knowledge, and the build-and-governance toolchain.
+- Added: a Skills table with one line per skill, and the two newest hook test suites under Running the tests.
+
 ## 2026-12-08 `6733291..c419675`
 
 - **Added** `deep-research`: a staged research pipeline that turns a question into a scored, outcome-organized HTML report, with an optional positioning lens.
