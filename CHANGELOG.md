@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-12-08 `2002858..847c763`
+
+- Changed: the README opens with what you can do with Kaizen in plain language (research, AI news alerts, tool choices, turning talks and videos into reusable knowledge, running safely on a schedule), followed by how it's built.
+- Added: a Getting started section covering skills, the tools some skills need, vault paths, hooks and the compiler.
+
 ## 2026-12-08 `3ad26fb..776fd4d`
 
 - Changed: the README now opens with the whole system: research and intelligence skills, skills that turn sources into knowledge, and the build-and-governance toolchain.
