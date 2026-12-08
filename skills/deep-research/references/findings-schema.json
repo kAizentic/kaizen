@@ -1,0 +1,195 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "deep-research findings",
+  "description": "Typed artifacts for the pipeline. findings.json is handed from Stage 5 (synthesize) to Stage 8 (report). query-plan.json (Stage 2) uses the same top-level fields plus the `queries` block. cost-frame.json (Stage 6 — Cost Framing) uses the `cost_frame` shape defined below and is merged onto the findings object as `cost_frame` at report-build time.",
+  "type": "object",
+  "required": ["topic", "generated", "outcomes"],
+  "definitions": {
+    "costLine": {
+      "type": "object",
+      "required": ["label", "amount"],
+      "properties": {
+        "label": { "type": "string", "description": "e.g. 'Business Premium with Copilot bundle'" },
+        "amount": { "type": "string", "description": "with unit, e.g. '$384/seat/yr' or '$0.01/credit'" },
+        "kind": { "type": "string", "enum": ["license", "add-on", "metered", "one-time"], "description": "cost type" },
+        "source": { "type": "string", "description": "where the figure came from (URL or doc)" },
+        "first_party": { "type": "boolean", "description": "true = vendor first-party price; false = vendor_sourced (partner/reseller/blog) — surfaced at the gate" }
+      }
+    }
+  },
+  "properties": {
+    "topic": { "type": "string" },
+    "generated": { "type": "string", "description": "ISO date the artifact was written" },
+    "decision": { "type": "string", "description": "the decision this intelligence informs" },
+    "lens_mode": { "type": "string", "enum": ["subject", "pmm"], "description": "subject = SME lens only; pmm = SME + the operator's PMM doctrine. Absent = pmm (runs before 0.3.0)." },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "recency": { "type": "string" },
+        "competitors": { "type": "array", "items": { "type": "string" } },
+        "geography": { "type": "string" },
+        "depth": { "type": "string", "enum": ["scan", "standard", "deep"] },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "executive_summary": {
+      "type": "array",
+      "description": "3-5 highest-confidence, most decision-relevant takeaways",
+      "items": { "type": "string" }
+    },
+    "outcomes": {
+      "type": "array",
+      "description": "one entry per outcome bucket; the report renders one section each",
+      "items": {
+        "type": "object",
+        "required": ["name", "findings"],
+        "properties": {
+          "name": { "type": "string", "description": "e.g. Positioning, Competitive" },
+          "findings": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["claim", "confidence", "sources"],
+              "properties": {
+                "id": { "type": "string" },
+                "claim": { "type": "string" },
+                "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+                "pmm_take": { "type": "string", "description": "why it matters for this outcome, via the operating-principles lens" },
+                "stance": { "type": "string", "enum": ["reinforces", "challenges", "flags"] },
+                "single_source": { "type": "boolean" },
+                "contradictions": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "counter_claim": { "type": "string" },
+                      "resolution": { "type": "string" }
+                    }
+                  }
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["url"],
+                    "properties": {
+                      "title": { "type": "string" },
+                      "url": { "type": "string" },
+                      "date": { "type": "string" },
+                      "origin": { "type": "string", "enum": ["primary", "derivative"] },
+                      "authority": { "type": "number", "minimum": 0, "maximum": 1 },
+                      "discovered_via": { "type": "string", "description": "query id + source method (provenance)" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "synthesis_refinement": {
+      "type": "object",
+      "description": "record of the Stage-5 Bounded Pairwise-Refinement Loop (ADR-0006)",
+      "properties": {
+        "exemplar": { "type": "string", "description": "prior report used as the quality anchor, or 'none (prior-best only)'" },
+        "iterations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "verdict": { "type": "string", "description": "e.g. 'current ≻ prior-best; ≺ exemplar'" },
+              "grounded_gaps_fixed": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "best_iteration": { "type": "number" },
+        "stop_reason": { "type": "string", "enum": ["beat-or-match-exemplar", "no-improvement", "cap-3"] },
+        "below_exemplar_flag": { "type": "boolean", "description": "true → surfaced at the gate for human review" }
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "description": "honest record of what was NOT covered (skipped sources, thin buckets)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "outcome": { "type": "string" },
+          "missing_source": { "type": "string" },
+          "impact": { "type": "string" },
+          "fix": { "type": "string", "description": "e.g. 'connect own Ahrefs account'" }
+        }
+      }
+    },
+    "cost_frame": {
+      "type": "object",
+      "description": "the cost-frame.json artifact (Stage 6 — Cost Framing); merged onto findings as `cost_frame` for the report's Cost panel",
+      "required": ["applicable"],
+      "properties": {
+        "applicable": { "type": "boolean", "description": "false when the research informs no spend decision" },
+        "reason": { "type": "string", "description": "one-line why, when applicable=false (honest N/A, not a silent skip)" },
+        "substrate_tco": {
+          "type": "object",
+          "description": "deliverable 1 — what the buyer must pay the vendor's substrate to adopt",
+          "properties": {
+            "incremental": { "type": "array", "items": { "$ref": "#/definitions/costLine" }, "description": "cost lines for a buyer who already owns the base" },
+            "fresh": { "type": "array", "items": { "$ref": "#/definitions/costLine" }, "description": "all-in cost lines for a buyer starting from nothing" },
+            "entitlement_not_sufficient": { "type": "string", "description": "the secondary enablement step(s) beyond the license that gate actual access, if any" },
+            "annual_commitment_note": { "type": "string", "description": "committed-up-front annual figure and lock-in terms" }
+          }
+        },
+        "cost_to_prove": {
+          "type": "object",
+          "description": "deliverable 2 — minimum feasibility-pilot spend",
+          "properties": {
+            "what_it_proves": { "type": "string" },
+            "min_design": { "type": "string", "description": "smallest runs/seats/time to see the effect" },
+            "fixed": { "type": "array", "items": { "$ref": "#/definitions/costLine" } },
+            "variable_capped": { "type": "array", "items": { "$ref": "#/definitions/costLine" } },
+            "budget_number": { "type": "string" },
+            "recommended_hard_cap": { "type": "string" },
+            "calibration_note": { "type": "string", "description": "how to measure real unit cost early and re-forecast" }
+          }
+        },
+        "toll_vs_value": {
+          "type": "object",
+          "description": "deliverable 3 — vendor toll vs. value we capture",
+          "properties": {
+            "vendor_toll": { "type": "string", "description": "the platform cut the buyer pays regardless + its lock-in" },
+            "our_value_share": { "type": "string" },
+            "positioning_consequence": { "type": "string", "description": "what our value must visibly clear; hand-off to Positioning/GTM" }
+          }
+        },
+        "gaps": {
+          "type": "array",
+          "description": "unpriced/unknowable items — recorded, never guessed",
+          "items": {
+            "type": "object",
+            "properties": {
+              "item": { "type": "string" },
+              "why_unpriced": { "type": "string" },
+              "fix": { "type": "string", "description": "e.g. 'request a quote', 'usage rate not public'" }
+            }
+          }
+        }
+      }
+    },
+    "queries": {
+      "type": "array",
+      "description": "present in query-plan.json (Stage 2); optional in findings.json for provenance",
+      "items": {
+        "type": "object",
+        "required": ["id", "outcome", "text", "source"],
+        "properties": {
+          "id": { "type": "string" },
+          "outcome": { "type": "string" },
+          "text": { "type": "string" },
+          "source": { "type": "string", "enum": ["web", "vault", "notion", "granola", "feeds", "ahrefs"] },
+          "recency": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "skipped"] },
+          "skip_reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

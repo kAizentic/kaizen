@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intelligence Report</title>
+<style>
+  :root{
+    --paper:#f4f1ea; --paper-2:#ebe6db; --card:#fffdf8; --card-2:#faf6ec;
+    --ink:#17140e; --ink-2:#433c30; --ink-3:#5e564799; --muted:#7c7264;
+    --line:#e0d8c8; --line-2:#eee8da; --line-3:#cfc5b1;
+    --ox:#8c2f23; --teal:#1f5147; --gold:#9c6f1e;
+    --hi:#1f6b43; --hi-bg:#e8f1ea; --mid:#9c6f1e; --mid-bg:#f6efdd; --lo:#8c2f23; --lo-bg:#f5e9e5;
+    --shadow:0 1px 2px rgba(40,30,10,.04), 0 12px 30px -20px rgba(40,30,10,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0; background:var(--paper); color:var(--ink);
+    font:400 16px/1.55 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,Cambria,"Times New Roman",serif;
+    -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;}
+  .sans{font-family:ui-sans-serif,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:1180px; margin:0 auto; padding:0 32px}
+  a{color:inherit}
+
+  /* ---- Masthead ---- */
+  .masthead{background:linear-gradient(180deg,#1b1813 0%, #221d16 100%); color:#f4f1ea; border-bottom:4px solid var(--ox)}
+  .masthead .wrap{padding:30px 32px 26px}
+  .brandline{font:700 11px/1 ui-sans-serif,sans-serif; letter-spacing:.22em; text-transform:uppercase; color:#cf9a52; display:flex; align-items:center; gap:10px}
+  .brandline::before{content:""; width:26px; height:2px; background:var(--ox)}
+  h1.title{font-size:clamp(30px,4.4vw,46px); line-height:1.04; margin:14px 0 10px; font-weight:600; letter-spacing:-.015em; max-width:20ch}
+  .dek{font-size:18px; line-height:1.45; color:#d9d2c4; max-width:74ch; margin:0}
+  .decision{font:400 14.5px/1.5 ui-sans-serif,sans-serif; color:#cabfa9; border-left:2px solid var(--gold); padding-left:14px; margin:18px 0 0; max-width:92ch}
+  .decision b{color:#f4f1ea; font-weight:600}
+  .statstrip{display:flex; flex-wrap:wrap; gap:30px; margin:24px 0 4px; padding-top:20px; border-top:1px solid #3a342a}
+  .stat .n{font-size:30px; font-weight:600; letter-spacing:-.02em; line-height:1; color:#f4f1ea}
+  .stat .l{font:600 10.5px/1.3 ui-sans-serif,sans-serif; letter-spacing:.13em; text-transform:uppercase; color:#a99d86; margin-top:6px}
+  .scope{display:flex; flex-wrap:wrap; gap:7px; margin-top:18px}
+  .scope .chip{font:500 11.5px/1 ui-sans-serif,sans-serif; color:#d9d2c4; background:#2c261d; border:1px solid #3f382c; padding:5px 10px; border-radius:100px}
+  .scope .chip b{color:#efe7d6; font-weight:600}
+
+  /* ---- Toolbar ---- */
+  .toolbar{position:sticky; top:0; z-index:30; background:rgba(244,241,234,.92); backdrop-filter:blur(8px); border-bottom:1px solid var(--line-3)}
+  .toolbar .wrap{display:flex; align-items:center; gap:10px; padding:10px 32px; flex-wrap:wrap}
+  .tl-label{font:700 10px/1 ui-sans-serif,sans-serif; letter-spacing:.13em; text-transform:uppercase; color:var(--muted)}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .fbtn{font:500 12.5px/1 ui-sans-serif,sans-serif; padding:7px 12px; border:1px solid var(--line-3); background:var(--card); color:var(--ink-2); border-radius:100px; cursor:pointer; transition:.13s; display:inline-flex; gap:6px; align-items:center}
+  .fbtn:hover{border-color:var(--ink-2); color:var(--ink)}
+  .fbtn.active{background:var(--ink); color:var(--paper); border-color:var(--ink)}
+  .fbtn .ct{font-size:10.5px; opacity:.6}
+  .fbtn.active .ct{opacity:.75}
+  .spacer{flex:1 1 30px}
+  .sortsel{font:500 12.5px/1 ui-sans-serif,sans-serif; padding:7px 10px; border:1px solid var(--line-3); background:var(--card); border-radius:8px; color:var(--ink); cursor:pointer}
+
+  /* ---- Section headers ---- */
+  main{padding-bottom:10px}
+  .bucket{padding:40px 0 0}
+  .bucket-head{display:flex; align-items:baseline; gap:12px; border-bottom:2px solid var(--ink); padding-bottom:10px; margin-bottom:6px}
+  .bucket-idx{font:700 13px/1 ui-sans-serif,sans-serif; color:var(--ox); letter-spacing:.05em}
+  .bucket-head h2{font-size:27px; font-weight:600; letter-spacing:-.015em; margin:0; flex:1}
+  .bucket-count{font:600 11.5px/1 ui-sans-serif,sans-serif; color:var(--muted); background:var(--paper-2); border:1px solid var(--line); padding:5px 10px; border-radius:100px; white-space:nowrap}
+  .bucket-sub{font:400 14px/1.5 ui-sans-serif,sans-serif; color:var(--muted); margin:10px 0 20px; max-width:80ch}
+
+  /* ---- Exec summary ---- */
+  .exec{padding:36px 0 2px}
+  .exec-head{font:700 11px/1 ui-sans-serif,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--ox); margin-bottom:16px}
+  .exec-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .exec-card{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; box-shadow:var(--shadow)}
+  .exec-card.head{grid-column:1/-1; background:var(--card-2); border-color:var(--line-3); border-left:4px solid var(--ox)}
+  .exec-card .tag{font:700 10px/1 ui-sans-serif,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; display:block}
+  .exec-card.head .tag{color:var(--ox)}
+  .exec-card p{margin:0; font-size:16px; line-height:1.5; color:var(--ink-2)}
+  .exec-card.head p{font-size:17.5px; color:var(--ink)}
+
+  /* ---- Cards ---- */
+  .card{background:var(--card); border:1px solid var(--line); border-radius:12px; margin-bottom:16px; padding:0; overflow:hidden; box-shadow:var(--shadow); position:relative}
+  .card::before{content:""; position:absolute; left:0; top:0; bottom:0; width:4px; background:var(--line-3)}
+  .card.reinforces::before{background:var(--hi)} .card.flags::before{background:var(--lo)} .card.challenges::before{background:var(--gold)}
+  .card-pad{padding:18px 22px 20px}
+
+  /* offering card */
+  .off-top{display:flex; align-items:flex-start; gap:14px; margin-bottom:4px}
+  .rank{flex-shrink:0; width:46px; height:46px; border-radius:10px; background:var(--ink); color:var(--paper); display:flex; flex-direction:column; align-items:center; justify-content:center; font-family:ui-sans-serif,sans-serif}
+  .rank .r-l{font-size:7.5px; letter-spacing:.1em; opacity:.7; text-transform:uppercase}
+  .rank .r-n{font-size:22px; font-weight:700; line-height:1}
+  .card.flags .rank{background:var(--lo)}
+  .off-titles{flex:1; min-width:0}
+  .off-name{font-size:21px; font-weight:600; letter-spacing:-.01em; line-height:1.2; margin:2px 0 3px}
+  .off-tier{font:500 13px/1.4 ui-sans-serif,sans-serif; color:var(--teal)}
+  .spec{display:grid; grid-template-columns:minmax(110px,140px) 1fr; gap:1px; margin:16px 0 0; background:var(--line-2); border:1px solid var(--line-2); border-radius:10px; overflow:hidden}
+  .spec dt{background:var(--card-2); padding:11px 14px; font:700 10.5px/1.3 ui-sans-serif,sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); display:flex; align-items:center}
+  .spec dd{background:var(--card); padding:11px 16px; margin:0; font-size:14.5px; line-height:1.5; color:var(--ink-2)}
+  .spec dd b, .claim b, .take b{color:var(--ink); font-weight:600}
+  .pricepill{display:inline-block; font:700 12px/1 ui-sans-serif,sans-serif; color:var(--teal); background:var(--hi-bg); border:1px solid #bcd8c8; border-radius:6px; padding:3px 7px; margin:1px 2px}
+  .whynow{margin-top:14px; background:linear-gradient(180deg,var(--card-2),#f6f0e2); border:1px solid var(--line); border-left:3px solid var(--gold); border-radius:8px; padding:12px 16px}
+  .whynow .wl{font:700 10px/1 ui-sans-serif,sans-serif; letter-spacing:.12em; text-transform:uppercase; color:var(--mid); display:block; margin-bottom:5px}
+  .whynow p{margin:0; font-size:14.5px; line-height:1.5; color:var(--ink-2)}
+
+  /* evidence card */
+  .claim{font-size:16.5px; line-height:1.5; margin:0; color:var(--ink); padding-right:90px}
+
+  /* badges / meter */
+  .meter-wrap{display:flex; align-items:center; gap:10px; margin-top:14px}
+  .meter{flex:1; height:7px; background:var(--paper-2); border-radius:100px; overflow:hidden; max-width:240px}
+  .meter span{display:block; height:100%; border-radius:100px}
+  .conf-num{font:700 13px/1 ui-sans-serif,sans-serif}
+  .conf-cap{font:600 10px/1 ui-sans-serif,sans-serif; letter-spacing:.1em; text-transform:uppercase; color:var(--muted)}
+  .corner{position:absolute; top:16px; right:18px; display:flex; flex-direction:column; align-items:flex-end; gap:6px; z-index:2}
+  .stance{font:700 10px/1 ui-sans-serif,sans-serif; letter-spacing:.08em; text-transform:uppercase; padding:4px 8px; border-radius:100px; border:1px solid}
+  .stance.reinforces{color:var(--hi); border-color:#bcd8c8; background:var(--hi-bg)}
+  .stance.flags{color:var(--lo); border-color:#e2c3bb; background:var(--lo-bg)}
+  .stance.challenges{color:var(--mid); border-color:#e0cfa3; background:var(--mid-bg)}
+  .single{font:700 9.5px/1 ui-sans-serif,sans-serif; letter-spacing:.06em; text-transform:uppercase; color:var(--ox); background:var(--lo-bg); border:1px solid #e2c3bb; padding:3px 7px; border-radius:100px}
+
+  .take{font:400 13.5px/1.55 ui-sans-serif,sans-serif; color:var(--ink-2); background:var(--paper-2); border-radius:8px; padding:11px 14px; margin:14px 0 0}
+  .take .lbl{font-size:9.5px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:4px}
+  .contra{font:400 13px/1.5 ui-sans-serif,sans-serif; border-left:3px solid var(--gold); background:var(--mid-bg); padding:9px 13px; margin:11px 0 0; border-radius:6px}
+  .contra .lbl{font-size:9.5px; font-weight:700; letter-spacing:.11em; text-transform:uppercase; color:var(--mid); display:block; margin-bottom:3px}
+
+  /* sources */
+  .src-toggle{font:600 12px/1 ui-sans-serif,sans-serif; color:var(--teal); cursor:pointer; margin-top:16px; user-select:none; display:inline-flex; align-items:center; gap:7px}
+  .src-toggle .tri{font-size:9px; transition:.15s}
+  .src-toggle.open .tri{transform:rotate(90deg)}
+  .src-toggle:hover{color:var(--ink)}
+  .sources{display:none; margin-top:12px; border-top:1px solid var(--line); padding-top:4px}
+  .sources.open{display:block}
+  .src{display:flex; flex-wrap:wrap; gap:6px 11px; align-items:baseline; padding:10px 0; border-bottom:1px solid var(--line-2)}
+  .src:last-child{border-bottom:none}
+  .origin{font:700 9px/1 ui-sans-serif,sans-serif; letter-spacing:.06em; text-transform:uppercase; padding:3px 7px; border-radius:100px; flex-shrink:0}
+  .origin.primary{background:var(--hi-bg); color:var(--hi); border:1px solid #bcd8c8}
+  .origin.derivative{background:var(--paper-2); color:var(--muted); border:1px solid var(--line)}
+  .src a{flex:1 1 260px; min-width:240px; font:500 13.5px/1.4 ui-sans-serif,sans-serif; color:var(--ink); text-decoration:none; border-bottom:1px solid var(--line-3); padding-bottom:1px}
+  .src a:hover{border-bottom-color:var(--ox); color:var(--ox)}
+  .src-meta{font:500 11px/1 ui-sans-serif,sans-serif; color:var(--muted); flex-shrink:0; display:inline-flex; align-items:center; gap:5px}
+  .auth-dot{width:8px; height:8px; border-radius:50%}
+  .src-via{flex-basis:100%; font:400 10.5px/1 ui-sans-serif,sans-serif; color:var(--muted); opacity:.75; letter-spacing:.02em}
+
+  /* gaps */
+  .gaps{margin-top:48px; background:#1b1813; color:#e9e2d3}
+  .gaps .wrap{padding:34px 32px 40px}
+  .gaps h2{font:700 12px/1 ui-sans-serif,sans-serif; letter-spacing:.16em; text-transform:uppercase; color:var(--gold); margin:0 0 6px}
+  .gaps .sub{font:400 14px/1.5 ui-sans-serif,sans-serif; color:#a99d86; margin:0 0 22px; max-width:70ch}
+  .gap-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .gap{background:#221d16; border:1px solid #342d23; border-left:3px solid var(--gold); border-radius:10px; padding:14px 16px}
+  .gap .go{font:700 10px/1.3 ui-sans-serif,sans-serif; letter-spacing:.07em; text-transform:uppercase; color:var(--gold)}
+  .gap .gm{font:500 14px/1.45 ui-sans-serif,sans-serif; color:#e9e2d3; margin:7px 0}
+  .gap .gf{font:400 12.5px/1.45 ui-sans-serif,sans-serif; color:#9ec7b0}
+
+  footer{background:#15120d; color:#8a8071; font:400 12px/1.6 ui-sans-serif,sans-serif}
+  footer .wrap{padding:22px 32px 34px}
+  footer code{color:#cabfa9; font-size:11.5px}
+
+  @media(max-width:760px){
+    .exec-grid,.gap-grid{grid-template-columns:1fr}
+    .spec{grid-template-columns:1fr} .spec dt{padding-bottom:2px} .spec dd{padding-top:6px}
+    .claim{padding-right:0} .corner{position:static; flex-direction:row; align-items:center; margin-bottom:10px}
+  }
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="brandline" id="brand"></div>
+    <h1 class="title" id="title"></h1>
+    <p class="dek" id="dek"></p>
+    <div class="decision" id="decision"></div>
+    <div class="statstrip" id="stats"></div>
+    <div class="scope" id="scope"></div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <span class="tl-label">View</span>
+    <div class="chips" id="filters"></div>
+    <span class="spacer"></span>
+    <span class="tl-label">Sort</span>
+    <select class="sortsel" id="sort">
+      <option value="default">Report order</option>
+      <option value="conf-desc">Confidence ↓</option>
+      <option value="conf-asc">Confidence ↑</option>
+    </select>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+    <section class="exec" id="exec-sec">
+      <div class="exec-head">Executive Summary</div>
+      <div class="exec-grid" id="exec"></div>
+    </section>
+  </div>
+  <div id="buckets"></div>
+</main>
+
+<section class="gaps">
+  <div class="wrap">
+    <h2>Gaps &amp; Next Research</h2>
+    <p class="sub">What this run did <em>not</em> cover — recorded honestly, not smoothed over.</p>
+    <div class="gap-grid" id="gaps"></div>
+  </div>
+</section>
+<footer><div class="wrap" id="foot"></div></footer>
+
+<script id="data" type="application/json">__FINDINGS_JSON__</script>
+<script>
+(function(){
+  const D = JSON.parse(document.getElementById('data').textContent);
+  const $ = id => document.getElementById(id);
+  const esc = s => (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  const band = c => c>=0.78 ? {c:'var(--hi)',cap:'High'} : c>=0.62 ? {c:'var(--mid)',cap:'Moderate'} : {c:'var(--lo)',cap:'Low'};
+  // bold $ amounts, %s, and ~price ranges for scannability
+  const emph = s => esc(s)
+    .replace(/(\$[\d,]+(?:[–-]\$?[\d,]+)?(?:\/(?:mo|seat|yr|person|team[\w-]*))?\+?|~\$[\d,]+[\w/+-]*)/g,'<b>$1</b>')
+    .replace(/(\b\d{1,3}(?:\.\d+)?%(?:[–-]\d{1,3}%)?)/g,'<b>$1</b>');
+  const OFF = 'Recommended Offerings (ranked)';
+
+  // header
+  const SUBJ = D.lens_mode === 'subject';
+  $('brand').textContent = SUBJ ? 'Deep Research · Intelligence Report' : 'PMM Deep Research · Intelligence Report';
+  $('title').textContent = D.report_title || D.topic || 'Intelligence Report';
+  $('dek').textContent = D.topic||'';
+  $('decision').innerHTML = D.decision ? '<b>Decision it informs —</b> '+esc(D.decision) : '';
+  // stats
+  const offs = (D.outcomes.find(o=>o.name===OFF)||{findings:[]}).findings.length;
+  const total = D.outcomes.reduce((n,o)=>n+o.findings.length,0);
+  const srcCount = D.outcomes.reduce((n,o)=>n+o.findings.reduce((m,f)=>m+(f.sources?f.sources.length:0),0),0);
+  const stats=[[offs,'Offerings'],[total,'Findings'],[D.outcomes.length,'Outcomes'],[srcCount,'Sources cited'],[(D.gaps||[]).length,'Open gaps']];
+  $('stats').innerHTML = stats.map(s=>'<div class="stat"><div class="n">'+s[0]+'</div><div class="l">'+s[1]+'</div></div>').join('');
+  // scope chips
+  const sc=[]; sc.push('<span class="chip"><b>'+esc(D.generated)+'</b></span>');
+  if(D.scope){ if(D.scope.recency)sc.push('<span class="chip"><b>Recency</b> '+esc(D.scope.recency)+'</span>');
+    if(D.scope.depth)sc.push('<span class="chip"><b>Depth</b> '+esc(D.scope.depth)+'</span>');
+    if(D.scope.geography)sc.push('<span class="chip"><b>Geo</b> '+esc(D.scope.geography)+'</span>');
+    (D.scope.sources||[]).forEach(x=>sc.push('<span class="chip">'+esc(x)+'</span>')); }
+  $('scope').innerHTML = sc.join('');
+
+  // exec
+  $('exec').innerHTML = D.executive_summary.map((t,i)=>
+    '<div class="exec-card'+(i===0?' head':'')+'"><span class="tag">'+(i===0?'Headline':'Takeaway '+i)+'</span><p>'+emph(t)+'</p></div>').join('');
+
+  // filters
+  let active='All', sort='default';
+  const fwrap=$('filters');
+  const mk=(label,count)=>{const b=document.createElement('button'); b.className='fbtn'+(label==='All'?' active':''); b.dataset.f=label;
+    b.innerHTML=esc(label==='All'?'All findings':label)+(count!=null?' <span class="ct">'+count+'</span>':'');
+    b.onclick=()=>{active=label; [...fwrap.children].forEach(c=>c.classList.toggle('active',c.dataset.f===label)); render();}; return b;};
+  fwrap.appendChild(mk('All',total));
+  D.outcomes.forEach(o=>fwrap.appendChild(mk(o.name,o.findings.length)));
+  $('sort').onchange=e=>{sort=e.target.value; render();};
+
+  // ---- structured offering parser ----
+  const SPEC_LABELS = {'PACKAGED':'Package · land','MANAGED TIER':'Managed · expand','BUYER/USE CASE':'Buyer & use case','DELIVERY':'Delivery'};
+  function parseOffering(claim){
+    const m = claim.match(/^PRIORITY\s+(\d+)\s+—\s+(.+?)\.\s+/);
+    if(!m) return null;
+    const rank=m[1]; let rest=claim.slice(m[0].length);
+    let nameFull=m[2].trim(); // "AI Search Visibility Audit → managed GEO retainer"
+    const arrow=nameFull.split(/\s*→\s*/);
+    const name=arrow[0].trim(), tier=arrow[1]?('→ '+arrow[1].trim()):'';
+    const re=/(PACKAGED|MANAGED TIER|BUYER\/USE CASE|DELIVERY|WHY NOW):\s*/g;
+    let segs=[], mm, last=null, lastIdx=0;
+    while((mm=re.exec(rest))){ if(last!==null) segs.push([last, rest.slice(lastIdx, mm.index).trim()]); last=mm[1]; lastIdx=re.lastIndex; }
+    if(last!==null) segs.push([last, rest.slice(lastIdx).trim()]);
+    const spec=segs.filter(s=>s[0]!=='WHY NOW');
+    const why=(segs.find(s=>s[0]==='WHY NOW')||[])[1]||'';
+    return {rank,name,tier,spec,why};
+  }
+  function cleanSeg(t){ return t.replace(/\.$/,''); }
+
+  function meterHTML(f){ const b=band(f.confidence);
+    return '<div class="meter-wrap"><span class="conf-num" style="color:'+b.c+'">'+f.confidence.toFixed(2)+'</span>'
+      +'<div class="meter"><span style="width:'+Math.round(f.confidence*100)+'%;background:'+b.c+'"></span></div>'
+      +'<span class="conf-cap">'+b.cap+' confidence</span></div>'; }
+
+  function sourcesHTML(f){ if(!f.sources||!f.sources.length) return '';
+    const rows=f.sources.map(s=>{const b=band(s.authority!=null?s.authority:0.5);
+      return '<div class="src"><span class="origin '+(s.origin||'derivative')+'">'+esc(s.origin||'')+'</span>'
+        +'<a href="'+esc(s.url)+'" target="_blank" rel="noopener">'+esc(s.title||s.url)+'</a>'
+        +'<span class="src-meta">'+esc(s.date||'')+(s.authority!=null?' · auth '+s.authority.toFixed(2):'')
+        +' <span class="auth-dot" style="background:'+b.c+'"></span></span>'
+        +(s.discovered_via?'<span class="src-via">via '+esc(s.discovered_via)+'</span>':'')+'</div>';}).join('');
+    return '<div class="src-toggle"><span class="tri">▶</span>'+f.sources.length+' source'+(f.sources.length>1?'s':'')+'</div><div class="sources">'+rows+'</div>'; }
+
+  function takeHTML(f){ return f.pmm_take?'<div class="take"><span class="lbl">'+(SUBJ?'Expert take · subject-matter lens':'PMM take · operating-principles lens')+'</span>'+emph(f.pmm_take)+'</div>':''; }
+  function contraHTML(f){ return (f.contradictions||[]).map(c=>'<div class="contra"><span class="lbl">Contradiction</span>'+emph(c.counter_claim)+(c.resolution?' <i>— '+esc(c.resolution)+'</i>':'')+'</div>').join(''); }
+  function cornerHTML(f){ return '<div class="corner"><span class="stance '+esc(f.stance)+'">'+esc(f.stance)+'</span>'+(f.single_source?'<span class="single">single source</span>':'')+'</div>'; }
+
+  function offeringCard(f){
+    const o=parseOffering(f.claim); if(!o) return evidenceCard(f);
+    const spec=o.spec.map(s=>'<dt>'+esc(SPEC_LABELS[s[0]]||s[0])+'</dt><dd>'+emph(cleanSeg(s[1]))+'</dd>').join('');
+    return '<div class="card '+esc(f.stance)+'">'+cornerHTML(f)+'<div class="card-pad">'
+      +'<div class="off-top"><div class="rank"><span class="r-l">Rank</span><span class="r-n">'+o.rank+'</span></div>'
+      +'<div class="off-titles"><div class="off-name">'+esc(o.name)+'</div>'+(o.tier?'<div class="off-tier">'+esc(o.tier)+'</div>':'')+'</div></div>'
+      +'<dl class="spec">'+spec+'</dl>'
+      +(o.why?'<div class="whynow"><span class="wl">Why it wins now</span><p>'+emph(cleanSeg(o.why))+'</p></div>':'')
+      +meterHTML(f)+takeHTML(f)+contraHTML(f)+sourcesHTML(f)+'</div></div>'; }
+
+  function evidenceCard(f){
+    return '<div class="card '+esc(f.stance)+'">'+cornerHTML(f)+'<div class="card-pad">'
+      +'<p class="claim">'+emph(f.claim)+'</p>'+meterHTML(f)+takeHTML(f)+contraHTML(f)+sourcesHTML(f)+'</div></div>'; }
+
+  const buckets=$('buckets');
+  function render(){
+    buckets.innerHTML='';
+    D.outcomes.forEach((o,i)=>{
+      if(active!=='All' && active!==o.name) return;
+      let fs=o.findings.slice();
+      if(sort==='conf-desc') fs.sort((a,b)=>b.confidence-a.confidence);
+      if(sort==='conf-asc') fs.sort((a,b)=>a.confidence-b.confidence);
+      const isOff=o.name===OFF;
+      const sub=isOff?'The deliverable — each offering as a fixed-fee package + an optional managed tier, in launch-priority order.':'';
+      const sec=document.createElement('section'); sec.className='bucket';
+      sec.innerHTML='<div class="wrap"><div class="bucket-head"><span class="bucket-idx">'+String(i+1).padStart(2,'0')+'</span>'
+        +'<h2>'+esc(o.name)+'</h2><span class="bucket-count">'+o.findings.length+' finding'+(o.findings.length>1?'s':'')+'</span></div>'
+        +(sub?'<p class="bucket-sub">'+sub+'</p>':'<div style="height:14px"></div>')
+        +fs.map(f=>isOff?offeringCard(f):evidenceCard(f)).join('')+'</div>';
+      buckets.appendChild(sec);
+    });
+    buckets.querySelectorAll('.src-toggle').forEach(t=>t.onclick=()=>{t.classList.toggle('open'); t.nextElementSibling.classList.toggle('open');});
+  }
+  render();
+
+  $('gaps').innerHTML=(D.gaps||[]).map(g=>'<div class="gap"><div class="go">'+esc(g.outcome)+' · '+esc(g.missing_source)+'</div>'
+    +'<div class="gm">'+esc(g.impact)+'</div>'+(g.fix?'<div class="gf">→ '+esc(g.fix)+'</div>':'')+'</div>').join('');
+  $('foot').innerHTML='deep-research · <code>output/deep-research/&lt;run-folder&gt;/</code><br>'
+    +(D.lens_note ? esc(D.lens_note) : (SUBJ
+      ? 'Lens: subject-matter-expert persona for this topic (no PMM framing).'
+      : 'Lens: the operator’s operating principles fused with a per-topic SME persona.'))
+    +' Confidence is coarse triage (corroboration × recency × authority), not truth.';
+})();
+</script>
+</body>
+</html>

@@ -26,8 +26,8 @@ problems — they were build, governance, and measurement problems.
 | `compiler/` | Compiles the skill source tree to a runtime; a publish-integrity checker; a resource/MCP topology map builder. |
 | `lint-engine/` | `portfolio_lint` — deterministic structural checks over a linked markdown corpus (frontmatter schema, link resolution, orphan detection). |
 | `docs/skill-dispatch.md` | The session-start reflex the `skill-dispatch` hook injects. |
-| `hooks/` | 21 runtime enforcement hooks — pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
-| `skills/` | 11 authored skills, included as worked examples of the schema. |
+| `hooks/` | 22 runtime enforcement hooks — pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
+| `skills/` | 13 authored skills, included as worked examples of the schema. |
 
 ## The idea the whole thing rests on
 
