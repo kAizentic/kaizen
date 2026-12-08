@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 `6733291..c419675`
+
+- **Added** `deep-research`: a staged research pipeline that turns a question into a scored, outcome-organized HTML report, with an optional positioning lens.
+- **Added** `ai-pulse`: a significance-gated breaking-news scan; most runs push nothing, and an alert needs a primary source.
+- **Added** a hook that stops unattended runs from changing skills.
+
 ## 2026-12-07 `b4aa982..8c85e7d`
 
 - **Added** a read hook that flags stored claims past their shelf life, and ADR 0020 on pre-registered fix claims.
