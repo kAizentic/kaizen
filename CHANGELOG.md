@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-08 `52a5f4c..64a4a6b`
+
+- Added: nine knowledge-base skills: capture, distill, project-digest, apply-insights, blogwatcher, feed-synthesis, intent-scout, wiki-lint and skill-portfolio-review. Together they keep a notes folder that files new material, links it, flags contradictions on both pages and checks itself for rot.
+- Added: docs/knowledge-base.md, the folder layout these skills expect and how they fit together.
+- Changed: the README covers the knowledge base, lists 22 skills, and runs 15 test suites.
+
 ## 2026-12-08 `2002858..847c763`
 
 - Changed: the README opens with what you can do with Kaizen in plain language (research, AI news alerts, tool choices, turning talks and videos into reusable knowledge, running safely on a schedule), followed by how it's built.
