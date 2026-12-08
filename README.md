@@ -6,6 +6,14 @@ watching it.
 
 ## What you can do with it
 
+- **Keep a knowledge base that maintains itself.** Drop articles, notes and session takeaways into an
+  inbox and it files them overnight: duplicates dropped, each item summarized into the right page,
+  sensitive material set aside, and any new finding that contradicts an existing page flagged on
+  both pages. Feeds you follow arrive the same way, and a weekly review points out which of your
+  notes the newest material has proved wrong or out of date.
+- **Bring what you know to the work in front of you.** Open a project and it pulls in the notes that
+  bear on it, then suggests what to build, fix or rethink, each suggestion tied to the page it came
+  from.
 - **Get a researched answer you can act on.** Ask about any subject and get a report organized
   around the decisions in front of you. Each claim is scored for how well it is backed, and sources
   that disagree are shown side by side instead of smoothed over.
@@ -24,7 +32,7 @@ watching it.
 
 ## How it's built
 
-Two layers: skills that research, monitor and turn source material into reusable knowledge, and the
+Two layers: skills that research, monitor, keep a knowledge base and turn source material into reusable knowledge, and the
 build-and-governance toolchain that compiles those skills, gates what ships, and enforces the rules
 they run under.
 
@@ -37,6 +45,12 @@ they run under.
   podcast, `wisdom` turns an expert's talk or process into a working Claude Code workflow,
   `video-forensics` works out why outlier videos in a niche get liked, `brand-teardown` extracts
   a brand's identity and positioning from a URL, and `site-crawl` reads a whole site.
+- **A knowledge base that maintains itself.** `capture` and `blogwatcher` fill an inbox, `distill`
+  sweeps it into linked pages and logs every change it makes to an existing page, and
+  `project-digest` and `apply-insights` connect it to your code projects. `feed-synthesis` rereads
+  the harvested feeds for claims they now contradict, `intent-scout` infers what you are trying to
+  do and holds each finding for your approval, and `wiki-lint` and `skill-portfolio-review` check
+  the whole thing for broken links, schema drift and rot.
 - **Build and governance.** A compiler that turns a versioned source tree of skills into a
   runtime, a deterministic lint engine that gates what ships, 22 enforcement hooks that make rules
   executable rather than advisory, and the architecture decision records behind all of it.
@@ -65,13 +79,14 @@ across many videos.
 
 | Path | What it is |
 |---|---|
-| `skills/` | 13 authored skills, listed below. Each also serves as a worked example of the schema. |
+| `skills/` | 22 authored skills, listed below. Each also serves as a worked example of the schema. |
 | `hooks/` | 22 runtime enforcement hooks: pre-tool guards, background-process registration and reaping, context pressure, just-in-time rule delivery, error reflexes. |
 | `compiler/` | Compiles the skill source tree to a runtime; a publish-integrity checker; a resource/MCP topology map builder. |
 | `lint-engine/` | `portfolio_lint`: deterministic structural checks over a linked markdown corpus (frontmatter schema, link resolution, orphan detection). |
 | `docs/adr/` | 18 architecture decision records: the reasoning, including what was tried and refuted. |
 | `docs/skill-schema.md` | The frontmatter contract every skill is validated against. |
 | `docs/routines.md` | How scheduled, unattended agent routines are defined and governed. |
+| `docs/knowledge-base.md` | The notes-folder layout the knowledge-base skills expect, and how they fit together. |
 | `docs/skill-dispatch.md` | The session-start reflex the `skill-dispatch` hook injects. |
 
 ## Skills
@@ -87,6 +102,15 @@ across many videos.
 | `video-forensics` | Samples outlier videos in a niche, then mines transcript, comments, engagement and a keyframe filmstrip into an evidence-tagged teardown per video. |
 | `brand-teardown` | Logo, palette, typography, positioning and voice from one URL, as a brand kit. |
 | `site-crawl` | A bounded, domain-locked, robots-respecting crawl of many pages from one site. |
+| `capture` | Writes the reusable takeaways from a work session into the inbox, from any project. |
+| `distill` | Sweeps the inbox into the knowledge base: dedup, routing, sensitivity, contradiction markers on both pages, and a ledger of every edit to an existing page. |
+| `project-digest` | Summarizes each code project's decisions and recent history into the knowledge base. |
+| `apply-insights` | Retrieves the notes relevant to the open project and proposes build, fix or rethink options, each tied to its source page. |
+| `blogwatcher` | Watches a list of blogs and feeds and drops a clip into the inbox for each new post. |
+| `feed-synthesis` | A weekly reread of everything the feeds harvested, flagging standing notes the newer material contradicts or has made stale. |
+| `intent-scout` | Infers what you are trying to do with the system from how you use it, researches each inferred goal, and holds every finding until you approve it. |
+| `wiki-lint` | Deterministic checks over the knowledge base: broken links, orphan pages, index drift, frontmatter schema, one-sided contradictions, and a pre-commit gate. |
+| `skill-portfolio-review` | Deterministic checks over the skill library: duplicate triggers, dangling dependencies, orphans, unused skills, and the skill-listing budget. |
 | `skill-builder` | Builds, audits and improves skills from transcripts, notes or workflow descriptions. |
 | `skill-pipeline-sync` | Validates and compiles the skill source tree into the runtime, idempotently. |
 | `update-pulse` | Compares every pinned third-party skill against its upstream and flags drift with a deterministic verdict. |
@@ -94,8 +118,8 @@ across many videos.
 
 ## Getting started
 
-Requires Claude Code and Node 18+. Python 3 is needed for `lint-engine/`, `video-forensics` and
-`site-crawl`.
+Requires Claude Code and Node 18+. Python 3 is needed for `lint-engine/`, `wiki-lint`,
+`skill-portfolio-review`, `blogwatcher`, `video-forensics` and `site-crawl`.
 
 **Skills.** Copy the folders under `skills/` into `~/.claude/skills/`, then ask for what you want
 in Claude Code ("deep research on X", "run ai pulse", "get the transcript of <url>").
@@ -111,7 +135,8 @@ Some skills need extra tools:
 
 Paths in the skills use placeholders: `<VAULT_ROOT>` for your notes folder, with `inbox/`,
 `knowledge/` and `output/` inside it. Point them at your own folder. `deep-research` and
-`ai-pulse` each have a `SETUP.md` covering what to map and what works without it.
+`ai-pulse` each have a `SETUP.md` covering what to map and what works without it. The nine
+knowledge-base skills share one layout, described in [docs/knowledge-base.md](docs/knowledge-base.md).
 
 **Hooks.** Copy `hooks/` into `~/.claude/hooks/` and register the ones you want in
 `~/.claude/settings.json` under the event each is written for. Most name their event in the
@@ -157,10 +182,16 @@ node hooks/volatile-claims.test.mjs
 node hooks/unattended-skill-write-guard.test.mjs
 node skills/secure-push/scripts/credential-scan.test.mjs
 node skills/secure-push/scripts/patch-notes.test.mjs
+py skills/wiki-lint/tests/test_gate_signature_stability.py
+py skills/wiki-lint/tests/test_opp_fold_drift.py
+py skills/wiki-lint/tests/test_promotion_gate_checks.py
+py skills/wiki-lint/tests/test_vault_health_sweep_parse.py
+py skills/wiki-lint/tests/test_vault_health_unmeasurable.py
 ```
 
-All ten are self-contained. The guards assert against synthetic tool payloads, and the scanner
-and patch-notes suites build throwaway git repositories in a temporary directory. Each suite
+All fifteen are self-contained. The guards assert against synthetic tool payloads, the scanner
+and patch-notes suites build throwaway git repositories in a temporary directory, and the
+`wiki-lint` suites build throwaway notes folders. Each suite
 includes the case where the check must stay **silent**, which is the branch a blocking-only test
 never exercises. Exit code 0 is pass.
 

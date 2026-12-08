@@ -1,0 +1,4 @@
+{
+  "accepted": [],
+  "note": "wiki-lint gate ratchet baseline; issues here do NOT block commits. Regenerate after fixing drift to tighten the ratchet. Staleness checks are excluded by NEVER_BASELINE in wikilint_gate.py and must never be accepted here."
+}

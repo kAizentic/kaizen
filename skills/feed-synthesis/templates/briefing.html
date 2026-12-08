@@ -1,0 +1,140 @@
+<!doctype html>
+<!--
+  feed-synthesis briefing template. Single-file, no build toolchain
+  (see *howto html report template*). Replace the {{...}} tokens or inject
+  blocks into the marked containers.
+
+  NARROW-WIDTH CONTRACT (standing rule — the operator reads HTML in ~400px panes, not a
+  maximized tab): this template is deliberately TABLE-FREE. Checks and metrics use an
+  auto-fit grid that collapses to one column; chips wrap (no white-space:nowrap); the
+  stakes meter is fluid. Verify any generated report at ~400px before delivering —
+  measure getBoundingClientRect().right vs clientWidth, don't eyeball it.
+
+  Nothing here is a verdict. Corrections are flagged to the opportunity ledger;
+  direction candidates reach *system trajectory* ONLY via approval at Review.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feed Synthesis — {{DATE}}</title>
+<style>
+  :root { color-scheme: light dark; --bg:#fff; --fg:#1a1a1a; --muted:#666; --card:#f6f6f7;
+          --line:#e3e3e6; --accent:#1d7a63; --high:#c0392b; --med:#b8860b; --low:#7a7a85; --ok:#1d7a63; }
+  @media (prefers-color-scheme: dark){ :root{ --bg:#16161a; --fg:#e8e8ea; --muted:#9a9aa2;
+          --card:#1f1f25; --line:#2c2c34; --accent:#5fd0ae; --high:#ff7b6b; --med:#e0b34d; --low:#8e8e99; } }
+  *{box-sizing:border-box}
+  body{margin:0;font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+  .wrap{max-width:900px;margin:0 auto;padding:2rem 1.25rem}
+  @media (max-width:520px){ .wrap{padding:1.25rem .85rem} }
+  h1{font-size:1.5rem;margin:.2rem 0;line-height:1.25}
+  .sub{color:var(--muted);margin-bottom:1.25rem}
+  h2{font-size:1.12rem;margin:2rem 0 .75rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}
+  .note{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+        border-radius:8px;padding:.7rem .9rem;margin:1rem 0;font-size:.9rem;color:var(--muted)}
+  /* auto-fit grid: multi-column when there's room, one column in a narrow pane */
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.6rem}
+  .cell{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:.6rem .75rem;font-size:.88rem}
+  .cell .k{color:var(--muted);font-size:.78rem;display:block}
+  .cell .v{font-weight:600}
+  .pass{color:var(--ok)} .fail{color:var(--high)}
+  .item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.9rem 1rem;margin:.85rem 0}
+  .item h3{margin:0 0 .4rem;font-size:1rem;line-height:1.35;overflow-wrap:anywhere}
+  /* chips must WRAP — nowrap on mono chips is a known narrow-width trap */
+  .chips{display:flex;flex-wrap:wrap;gap:.35rem;margin:.4rem 0}
+  .chip{font-size:.72rem;font-weight:600;padding:.12rem .5rem;border-radius:999px;
+        background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent);overflow-wrap:anywhere}
+  .chip.high{background:color-mix(in srgb,var(--high) 18%,transparent);color:var(--high)}
+  .chip.med{background:color-mix(in srgb,var(--med) 20%,transparent);color:var(--med)}
+  .chip.low{background:color-mix(in srgb,var(--low) 20%,transparent);color:var(--low)}
+  .meter{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:.45rem 0}
+  .meter i{display:block;height:100%;background:var(--accent)}
+  .meter i.high{background:var(--high)} .meter i.med{background:var(--med)}
+  .kv{margin:.3rem 0;font-size:.9rem;overflow-wrap:anywhere}
+  .kv b{font-weight:600} .kv .lbl{color:var(--muted)}
+  code{font-size:.85em;background:color-mix(in srgb,var(--fg) 8%,transparent);
+       padding:.05rem .3rem;border-radius:4px;overflow-wrap:anywhere}
+  footer{color:var(--muted);font-size:.82rem;margin-top:2.5rem;border-top:1px solid var(--line);padding-top:1rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Feed Synthesis — {{DATE}}</h1>
+  <div class="sub">
+    Cross-run review of the harvested corpus. Window {{WINDOW}} · {{N_CONFLICTS}} conflicts ·
+    {{N_STALE}} stale · {{N_CANDIDATES}} direction candidates.
+  </div>
+
+  <div class="note">
+    <strong>Ranked by stakes, never by recurrence.</strong> How often a topic appeared
+    reflects how the scan was aimed, not that it matters. Nothing here is a verdict:
+    corrections are flagged to the opportunity ledger, and a direction candidate reaches
+    <code>*system trajectory*</code> only if you approve it at Review. No web calls were made.
+  </div>
+
+  <h2>Deterministic checks</h2>
+  <!-- CHECKS: one .cell per check, D1–D7 -->
+  <div class="grid">
+    <div class="cell"><span class="k">{{CHECK_ID}} {{CHECK_NAME}}</span>
+      <span class="v {{PASS_OR_FAIL}}">{{CHECK_RESULT}}</span></div>
+  </div>
+
+  <h2>Conflicts</h2>
+  <!-- CONFLICTS: one .item per conflict, highest stakes first. Skip anything already
+       annotated inline on the page. Cross-run accumulation only. -->
+  <div class="item">
+    <h3>{{CLAIM_ONE_LINE}}</h3>
+    <div class="chips">
+      <span class="chip {{BAND}}">stakes {{STAKES}}/10 · {{BAND}}</span>
+      <span class="chip">{{ROUTE}}</span>
+      <span class="chip {{ORIGINS_CLASS}}">{{ORIGINS}}</span>
+    </div>
+    <div class="meter"><i class="{{BAND}}" style="width:{{STAKES_PCT}}%"></i></div>
+    <div class="kv"><span class="lbl">Page:</span> <b>{{PAGE}}</b> — asserts “{{CLAIM}}”,
+      citing {{CLAIM_SOURCE}} ({{CLAIM_DATE}})</div>
+    <div class="kv"><span class="lbl">Contradicted by:</span> {{COUNTER_ITEMS}}</div>
+    <div class="kv"><span class="lbl">Score basis:</span> actionability {{A}}, fan-out {{F}},
+      reversal cost {{R}}, asymmetry {{Y}}</div>
+    <div class="kv"><span class="lbl">Recommended:</span> {{RECOMMENDATION}}</div>
+  </div>
+
+  <h2>Evidence staleness</h2>
+  <!-- STALENESS: no contradiction, just a newer measurement of the same quantity -->
+  <div class="item">
+    <div class="kv"><b>{{PAGE}}</b> — “{{CLAIM}}” cites {{CLAIM_DATE}};
+      corpus has {{NEWER_SOURCE}} ({{NEWER_DATE}}), <b>Δ {{AGE_DELTA}} days</b></div>
+  </div>
+
+  <h2>Aim diagnostics</h2>
+  <div class="note">
+    Distribution is a property of <em>how the scan was aimed</em>, not a signal of importance.
+    The actionable half is the zero-coverage list.
+  </div>
+  <div class="grid">
+    <div class="cell"><span class="k">{{AXIS}}</span><span class="v">{{AXIS_COUNT}}</span></div>
+  </div>
+  <div class="kv" style="margin-top:.7rem"><span class="lbl">Zero coverage this window:</span>
+    {{ZERO_COVERAGE_AXES}}</div>
+
+  <h2>Direction candidates <span class="chip low">cap 3 · pending review</span></h2>
+  <!-- CANDIDATES: only findings NOT reducible to a fix on any single page -->
+  <div class="item">
+    <h3>{{CANDIDATE_TITLE}}</h3>
+    <div class="chips">
+      <span class="chip low">provenance inferred</span>
+      <span class="chip {{CONFIDENCE_CLASS}}">confidence {{CONFIDENCE}}</span>
+    </div>
+    <div class="kv"><span class="lbl">The shift:</span> {{SHIFT}}</div>
+    <div class="kv"><span class="lbl">Why irreducible:</span> {{IRREDUCIBILITY}}</div>
+    <div class="kv"><span class="lbl">Evidence:</span> {{CANDIDATE_EVIDENCE}}</div>
+  </div>
+
+  <footer>
+    Generated by <code>feed-synthesis</code> (read-only over already-harvested material; no web).
+    Rolling report: <code>knowledge/feeds/synthesis.md</code>. Corrections land on
+    <code>knowledge/feeds/intel-opportunities.md</code> tagged <code>via: feed-synthesis</code>.
+    Flag and recommend only — nothing here auto-starts.
+  </footer>
+</div>
+</body>
+</html>

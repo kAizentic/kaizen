@@ -1,0 +1,12 @@
+{
+  "_comment": "Settled judgments for skill_usage_collect.py. Keys match Finding.key() (category:subject); a trailing '*' acknowledges a prefix. See agent-os/lint-engine/portfolio_lint/ack.py.",
+  "_discipline": "An ACK is a RESPONSE to a finding that actually fired — never a pre-emptive allowlist. The first draft of this file pre-registered 12 Claude Code built-ins that had not been invoked; the collector's stale-ACK check immediately flagged all 12, which is correct: an ACK with no corresponding finding is indistinguishable from one whose finding has been fixed, and pre-registering them would permanently blind that check. Add an entry only after seeing the finding, with the date you decided and why. Remove one the moment its facts change.",
+  "acks": [
+    {
+      "key": "non_vault_skill:artifact-design",
+      "reason": "Claude Code built-in skill, not vault-authored — no SKILL.md in the source tree is expected",
+      "decided": "2026-07-20",
+      "decided_in": "skill-usage collector build"
+    }
+  ]
+}
